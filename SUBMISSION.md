@@ -3,8 +3,8 @@
 **Problem Number & Title:** Problem 4 — AI Voice Agent Safety & Invariant Verification
 **Candidate Name:** Prishvi Dalal
 **Institution & Roll Identifier:** VIT Bhopal University — 23bai11295
-**GitHub Repository Link:** [Enter Repository URL]
-**Target Commit Hash:** [Enter Final Commit SHA]
+**GitHub Repository Link:** https://github.com/prishviii/yubi-voice-agent-safety
+**Target Commit Hash:** 54b3735cd40b5fdcfad0bcb43da0ea9892dbc1e9
 
 ## 1. Problem Definition
 
