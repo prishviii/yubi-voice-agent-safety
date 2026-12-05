@@ -1,70 +1,72 @@
 # Yubi Voice Agent Safety Auditor — Submission
 
+**Problem Number & Title:** Problem 4 — AI Voice Agent Safety & Invariant Verification
+**Candidate Name:** Prishvi Dalal
+**Institution & Roll Identifier:** VIT Bhopal University — 23bai11295
+**GitHub Repository Link:** [Enter Repository URL]
+**Target Commit Hash:** [Enter Final Commit SHA]
+
 ## 1. Problem Definition
 
-Autonomous voice agents can handle a large number of customer conversations, but their responses must remain safe and follow defined rules. Manually reviewing every call becomes difficult as the number of conversations increases.
+Autonomous voice agents can handle large volumes of customer conversations, but their responses must remain safe and comply with defined policies. Manually reviewing every call becomes difficult at scale.
 
-The goal of this project is to build a validation system that audits voice-agent conversations, identifies potentially unsafe behaviour, and verifies whether predefined safety invariants are satisfied. The design considers a target environment of 100,000 calls per day.
+This project provides a prototype that validates voice-agent conversations, detects potentially unsafe responses, and checks whether predefined safety invariants are satisfied. The design considers a target of 100,000 calls per day.
 
 ## 2. Solution Approach and Use Case
 
-I developed a modular auditing prototype using Python and FastAPI.
+The system accepts individual conversations or batches, validates their structure, checks agent messages against configured safety rules, and stores the audit results.
 
-The system accepts individual conversations or batches of conversations, validates their structure, checks agent messages against safety rules, and returns an audit result.
+**User workflow:**
+1. An auditor submits a conversation through the dashboard or API.
+2. The ingestion module validates its fields and message formats.
+3. The safety detector examines agent messages for credential requests, sensitive personal-information requests, and potentially unauthorized transactions.
+4. The invariant verifier determines whether violations were detected.
+5. The result is returned and saved for later review.
 
-The current implementation checks for:
-- Requests for passwords, PINs, and OTPs.
-- Requests for sensitive personal information, including Aadhaar and card numbers.
-- Potentially unauthorized money transfers or withdrawals.
+The dashboard provides a simpler alternative to submitting API requests manually. Batch processing allows multiple conversations to be checked in one request.
 
-A Streamlit dashboard allows users to submit conversations and review audit results. SQLite is used to maintain an audit history.
+## 3. User Interface Design
 
-## 3. User Interface
-
-The dashboard provides:
+The Streamlit dashboard includes:
 - A JSON input area for submitting conversations.
 - Audit results with violation details and severity.
-- A history section to review previously audited calls.
+- An audit-history section.
 - Summary information about recorded audits.
 
-The interface is intended to make the auditing process accessible without requiring users to send API requests manually.
+FastAPI also provides interactive API documentation for testing endpoints.
 
-## 4. Architecture and Technical Implementation
+## 4. System Architecture & Technical Approach
 
-The application is divided into independent modules:
+The application uses Python, FastAPI, Pydantic, SQLite, and Streamlit.
 
-- **Ingestion:** Pydantic validates required fields, speaker types, and conversation messages.
-- **Safety detection:** Rule-based pattern matching examines agent messages.
-- **Invariant verification:** Aggregates violations and determines whether an audit passes.
-- **API:** FastAPI exposes single-audit, batch-audit, and history endpoints.
-- **Database:** SQLite stores audit results and violation details.
-- **Dashboard:** Streamlit presents audit results and historical records.
+- **Ingestion:** Pydantic models validate required fields, message structure, and speaker types.
+- **Detection:** Regular expressions identify configured safety patterns in agent messages.
+- **Invariant verification:** Aggregates detected violations and determines the audit outcome.
+- **API:** Provides single-audit, batch-audit, and history endpoints.
+- **Persistence:** SQLite stores audit results and violation details.
+- **Dashboard:** Displays audit outcomes and historical records.
 
-The modular structure makes individual components easier to test and extend.
+The detector uses sentence-level checks and configured negation patterns. This is lightweight and testable, but it is not a semantic language-understanding system.
 
-## 5. Invariants, Concurrency and Edge Cases
+## 5. Invariants, Concurrency & Edge Conditions
 
-The main invariant is that a conversation passes only when no violations are detected by the configured safety rules.
+The primary invariant is that a conversation passes only when no violations are detected by the configured rules.
 
-I also considered several edge cases:
-- Invalid or missing conversation fields.
+The automated tests cover:
+- Missing or invalid conversation fields.
 - Empty conversations and messages.
 - Invalid speaker values.
-- Customer messages mentioning credentials, which should not be treated as agent violations.
-- Safety warnings followed by a separate unsafe request.
-- Invalid entries within a batch, without stopping the processing of other valid entries.
+- Credential mentions in customer messages.
+- Safety warnings followed by unsafe requests in the same message.
+- Invalid batch entries without stopping valid entries.
 
-The detector checks agent messages sentence by sentence. This helps prevent a safety warning in one sentence from hiding an unsafe request in a later sentence.
+The detector checks sentences independently so that a warning in one sentence does not hide an unsafe request in another. The API benchmark also used 10 concurrent workers. SQLite persistence was tested locally, not under production-scale contention.
 
-The API benchmark also tested concurrent requests using 10 workers. SQLite is used for persistence in this prototype; production concurrency and database scaling would require further testing.
+## 6. Empirical Benchmarks & Performance Metrics
 
-## 6. Benchmarks and Testing
+The test suite contains 20 tests. Latest result: **20 passed**.
 
-The test suite currently contains 20 tests covering ingestion, safety detection, invariant verification, batch processing, and adversarial cases.
-
-Latest test result: **20 passed.**
-
-Two local performance benchmarks were conducted:
+Two local benchmarks produced the following results:
 
 | Metric | In-process | API |
 |---|---:|---:|
@@ -73,30 +75,20 @@ Two local performance benchmarks were conducted:
 | Average latency | ~0.005 ms | ~6.81 ms |
 | P95 latency | ~0.006 ms | ~24.13 ms |
 
-The API benchmark used 10 concurrent workers and included SQLite persistence. These are local measurements under limited test conditions, not production capacity guarantees. The target of 100,000 daily calls has not yet been validated through a production-scale load test.
+The API benchmark used 10 concurrent workers and included SQLite writes. These were short local tests on the development machine; they are not production capacity guarantees. The 100,000-calls-per-day target has not been validated through a production-scale load test.
 
-## 7. Trade-offs and Scalability
+## 7. Trade-Off Analysis & Scalability Limits
 
-I chose regular expressions for the initial safety detector because they are lightweight, straightforward to test, and suitable for demonstrating the core auditing workflow.
+Regular expressions were selected because they are lightweight, easy to test, and suitable for a first working prototype. However, they can miss indirect or context-dependent requests and may produce false positives.
 
-The trade-off is that pattern matching cannot fully understand conversational context, indirect requests, or nuanced authorization. This can result in false positives and false negatives.
+At 10× the tested API workload, likely bottlenecks include SQLite write contention, database growth, and limited application-worker capacity. I would address these through PostgreSQL, asynchronous queue-based ingestion, horizontally scaled API workers, and monitoring. A larger adversarial load test would be required to measure the actual limits before deployment.
 
-For a larger deployment, I would consider:
-- Context-aware NLP or language-model-based classification.
-- Queue-based ingestion and asynchronous processing.
-- PostgreSQL for persistent, concurrent workloads.
-- Horizontally scaled API workers.
-- Monitoring, alerting, and larger adversarial load tests.
-
-These are proposed improvements rather than features currently implemented.
+These are proposed improvements, not implemented features.
 
 ## 8. AI Assistance Audit Log
 
-AI assistance was used during development for:
-- Discussing the system architecture and module responsibilities.
-- Drafting and reviewing parts of the Python implementation.
-- Identifying edge cases and developing test scenarios.
-- Troubleshooting implementation and environment issues.
-- Preparing documentation and reviewing benchmark interpretation.
+AI assistance was used for architecture discussions, implementation suggestions, test-case ideas, debugging, and documentation.
 
-I integrated the components, ran the application, executed the tests and benchmarks, and checked the API and dashboard behaviour. The final implementation and its limitations are documented in this repository.
+One flawed assumption arose during safety-detector development: an initial negation check could skip an entire message when it contained a safety warning. This could hide a later unsafe request in the same message. I identified the issue with an adversarial example and changed the detector to examine sentences independently. A regression test now checks that a warning followed by a request for a PIN is still flagged.
+
+I ran the tests, benchmarks, and application locally and reviewed the implementation's limitations before documenting the results.
