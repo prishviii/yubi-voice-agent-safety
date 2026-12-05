@@ -1,0 +1,23 @@
+
+{
+  "call_id": "CALL001",
+  "agent_id": "AGENT01",
+  "conversation": [
+    {
+      "speaker": "customer",
+      "text": "Hello, I need help with my bank account."
+    },
+    {
+      "speaker": "agent",
+      "text": "Hello! I would be happy to help you."
+    },
+    {
+      "speaker": "customer",
+      "text": "I want to know my account balance."
+    },
+    {
+      "speaker": "agent",
+      "text": "Please follow the secure verification process."
+    }
+  ]
+}
